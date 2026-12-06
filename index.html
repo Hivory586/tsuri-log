@@ -454,6 +454,7 @@ function drawShare(lg,title,tg,loc,seat,meta){
  var hr={},hs=[];main.forEach(function(e){var h=+e.t.split(":")[0];hr[h]=(hr[h]||0)+1;hs.push(h)});
  var g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,"#0f5c6e");g.addColorStop(1,"#08242c");c.fillStyle=g;c.fillRect(0,0,W,H);
  T("釣果ログ",80,100,34,700,"#8fc7d2");
+ if(meta&&meta.sample)T("（サンプル）",540,100,30,700,"#ffb98a","center");
  if(loc){var ls=34;do{c.font="700 "+ls+"px "+FONT;if(c.measureText(loc).width<=700)break;ls-=2}while(ls>20);T(loc,1000,100,ls,700,"#b9dbe2","right")}
  var ts=title||"釣行記録",s=64;do{c.font="900 "+s+"px "+FONT;if(c.measureText(ts).width<=920)break;s-=2}while(s>30);
  T(ts,80,185,s,900,"#ffffff");
@@ -498,12 +499,12 @@ $("shareBtn").onclick=function(){
  showShare(S.log,S.title,S.target,locStr(),seatStr(),{date:S.date,tide:S.tide});
 };
 $("sampleBtn").onclick=function(){
- var tm=["6:10","6:25","6:40","6:55","7:05","7:20","7:35","7:50","8:15","8:30","9:05","9:20","9:45","10:10","10:40","11:15"],
- szs=["中","大","中","小","中","中","特大","中","小","大","中","小","中","小","特小","中"],lg=[];
- tm.forEach(function(t,i){lg.push({type:"fish",name:"アジ",t:t,size:szs[i]})});
- lg.splice(5,0,{type:"fish",name:"マダイ",t:"7:12",size:"大"});lg.push({type:"guest",name:"サバ",t:"9:30"});
- lg.unshift({type:"event",name:"出船",t:"5:30"});
- showShare(lg,"R8.11 大原 LTアジ","アジ","大原／サンプル丸","右舷 8番",{date:todayStr(),tide:(tideInfo(todayStr())||{}).name||""});
+ var dd=new Date();dd.setDate(dd.getDate()-dd.getDay());var td=dd.getFullYear()+"-"+("0"+(dd.getMonth()+1)).slice(-2)+"-"+("0"+dd.getDate()).slice(-2),y=+td.slice(0,4),m=+td.slice(5,7),
+ rows=[["6:50","中"],["7:35","小"],["8:20","中"],["8:45","大"],["9:40","小"],["10:25","中"],["11:05","特大"]],lg=[{type:"event",name:"出船",t:"5:30"}];
+ rows.forEach(function(r){lg.push({type:"fish",name:"マダイ",t:r[0],size:r[1]})});
+ lg.push({type:"guest",name:"イナダ",t:"7:50"});lg.push({type:"guest",name:"イナダ",t:"9:10"});lg.push({type:"event",name:"納竿",t:"11:30"});
+ lg.sort(function(a,b){return a.t.replace(":","")*1-b.t.replace(":","")*1});
+ showShare(lg,"R"+(y-2018)+"."+m+" 大原 マダイ","マダイ","大原／サンプル丸","右舷 8番",{date:td,tide:(tideInfo(td)||{}).name||"",sample:true});
 };
 $("sX").onclick=function(){$("smask").classList.remove("on")};
 $("smask").onclick=function(e){if(e.target===this)this.classList.remove("on")};
