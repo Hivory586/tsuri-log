@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3b46">
+<title>釣果ログ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{--bg:#e9f1ef;--surface:#fff;--ink:#10303a;--sub:#5b7780;--line:#c9dad7;--main:#0f5c6e;--main-ink:#fff;--hot:#e4580f;--hot-ink:#fff;--evt:#dbe8e5;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1d22;--surface:#152b32;--ink:#e6f1ef;--sub:#8fa9b0;--line:#26414a;--main:#2a8aa0;--main-ink:#04161b;--hot:#ff8a45;--hot-ink:#1c0b00;--evt:#1f3a43;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1d22;--surface:#152b32;--ink:#e6f1ef;--sub:#8fa9b0;--line:#26414a;--main:#2a8aa0;--main-ink:#04161b;--hot:#ff8a45;--hot-ink:#1c0b00;--evt:#1f3a43;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;font-weight:500;font-size:16px;line-height:1.5;max-width:560px;margin-inline:auto;padding:12px 12px 40px}
+button,input{font:inherit;color:inherit}
+h1{font-size:22px;font-weight:900;margin:4px 0 2px}
+input.title{width:100%;border:0;border-bottom:2px solid var(--line);background:transparent;font-size:20px;font-weight:700;padding:6px 0;margin-bottom:8px}
+.clock{display:flex;justify-content:space-between;align-items:baseline;color:var(--sub);font-size:14px}
+.clock b{font-size:30px;color:var(--ink);font-weight:900}
+.tgt{display:flex;align-items:center;gap:8px;margin:10px 0 0}
+.tgt label{font-weight:900;white-space:nowrap}
+.tgt input{flex:1;min-width:0;border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 12px;font-weight:700;font-size:18px}
+.next{background:var(--surface);border:1px solid var(--line);border-radius:16px;margin:12px 0 8px;padding:12px 16px;display:flex;align-items:baseline;justify-content:space-between}
+.next .big{font-size:44px;font-weight:900;color:var(--hot);line-height:1.1}
+.next .big small{font-size:20px;margin-left:2px}
+.next .nm{font-size:20px;font-weight:900}
+.next .st{color:var(--sub);font-size:14px;text-align:right}
+.sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sz{min-height:84px;border:0;border-radius:14px;background:var(--main);color:var(--main-ink);font-size:21px;font-weight:900;padding:4px}
+.sz:active,.evt:active,.gst:active{transform:scale(.96)}
+.hint{color:var(--sub);font-size:13px;margin:4px 2px 0}
+.gst{display:block;width:100%;margin-top:12px;min-height:58px;border:0;border-radius:14px;background:var(--hot);color:var(--hot-ink);font-size:19px;font-weight:900}
+.gst.oth{background:var(--evt);color:var(--ink);margin-top:8px}
+.sheet .chips{display:flex;flex-wrap:wrap;gap:6px}
+.sheet .chips button{background:var(--evt);padding:9px 12px;border-radius:999px;font-weight:700}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;font-weight:900;font-size:15px}
+.link{background:none;border:0;color:var(--sub);text-decoration:underline;padding:6px 4px;font-size:14px}
+.evgrid{display:flex;flex-wrap:wrap;gap:8px}
+.evt{border:0;border-radius:999px;background:var(--evt);padding:11px 16px;font-weight:700}
+.del{position:absolute;top:-8px;right:-6px;width:28px;height:28px;border-radius:50%;border:2px solid var(--bg);background:var(--hot);color:var(--hot-ink);font-weight:900;line-height:1;padding:0}
+.add{display:flex;gap:8px;margin-top:8px}
+.add input{flex:1;min-width:0;border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px}
+.add button{border:0;border-radius:10px;background:var(--main);color:var(--main-ink);font-weight:900;padding:0 16px}
+ul{list-style:none;margin:0;padding:0;background:var(--surface);border-radius:14px;border:1px solid var(--line)}
+li{display:flex;gap:10px;align-items:baseline;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+li:last-child{border-bottom:0}
+li .t{font-weight:900;min-width:48px;font-variant-numeric:tabular-nums}
+li .n{font-weight:700;flex:1}
+li .n i{font-style:normal;color:var(--hot);margin-right:4px;font-weight:900}
+li .n u{text-decoration:none;color:var(--main);margin-right:6px;font-weight:900}
+li .m{color:var(--sub);font-size:14px}
+li.e .n{color:var(--sub)}
+.empty{padding:18px;text-align:center;color:var(--sub)}
+.bar{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px}
+.bar button{border:0;border-radius:12px;padding:15px;font-weight:900;font-size:17px}
+.undo{background:var(--evt)}
+.copy{background:var(--hot);color:var(--hot-ink)}
+textarea.out{width:100%;height:150px;margin-top:8px;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px;font:inherit;font-size:14px}
+.loc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.loc label{font-size:12px;color:var(--sub);display:grid;gap:3px}.loc input{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px 10px;width:100%;font:inherit}
+.seat{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0;align-items:end}.seat button{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 4px;font:inherit;font-weight:900}.seat button.on{background:var(--main);color:var(--main-ink);border-color:var(--main)}.seat label{font-size:12px;color:var(--sub);display:grid;gap:3px}.seat input{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px 10px;width:100%;font:inherit}
+.tide{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;align-items:end}.tide label{font-size:12px;color:var(--sub);display:grid;gap:3px}.tide input{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px 10px;width:100%;font:inherit}.tchip{border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:6px 8px;font-weight:900;text-align:center;line-height:1.25;min-height:44px;display:flex;flex-direction:column;justify-content:center}.tchip small{font-size:11px;color:var(--sub);font-weight:500}
+.danger{margin-top:20px;text-align:center}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.mask.on{display:flex}
+.sheet{background:var(--surface);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
+.sheet h2{margin:0;font-size:18px}
+.sheet label{font-size:13px;color:var(--sub);display:grid;gap:4px}
+.sheet input{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;width:100%}
+.two{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.row2{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.sheet button{border:0;border-radius:12px;padding:14px;font-weight:900}
+.b-save{background:var(--main);color:var(--main-ink)}
+.sheet button:disabled{opacity:.35}
+.cbig{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.cbig b{font-size:40px;font-weight:900;color:var(--hot);line-height:1.1}
+.cbig span{font-size:22px;font-weight:900}
+.b-del{background:var(--hot);color:var(--hot-ink)}
+.b-x{background:var(--evt)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:92%;text-align:center}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<h1>釣果ログ</h1>
+<input class="title" id="title" placeholder="例：R8.11 大原釣行" aria-label="タイトル">
+<div class="loc"><label>港<input id="port" placeholder="例：大原" list="plist" autocomplete="off"><datalist id="plist"></datalist></label><label>船宿<input id="ship" placeholder="例：○○丸" list="slist" autocomplete="off"><datalist id="slist"></datalist></label></div>
+<div class="seat"><button type="button" id="sdR">右舷</button><button type="button" id="sdL">左舷</button><label>釣座番号<input id="seatNo" type="text" inputmode="numeric" placeholder="例：8" autocomplete="off"></label></div>
+<div class="tide"><label>釣行日<input id="tripDate" type="date"></label><div class="tchip" id="tchip">—</div></div>
+<div class="clock"><span id="date"></span><b id="now">--:--</b></div>
+
+<div class="tgt"><label for="target">対象魚</label><input id="target" placeholder="例：アジ" list="tlist"><datalist id="tlist"></datalist></div>
+
+<div class="next">
+  <div><div class="nm" id="nm">アジ</div><div class="st" id="st" style="text-align:left"></div></div>
+  <div class="big" id="big">1<small>匹目</small></div>
+</div>
+<div class="sizes" id="sizes"></div>
+<div class="hint">大きさを押すと、確認が出てから記録されます</div>
+
+<button class="gst" id="gst">ゲストを記録</button>
+<button class="gst oth" id="oth">その他の出来事を記録（バラシなど）</button>
+
+<div class="sec"><span>出来事</span><button class="link" id="editEv">編集</button></div>
+<div class="evgrid" id="evGrid"></div>
+<form class="add" id="addEv" hidden onsubmit="return false"><input id="newEv" placeholder="出来事を追加"><button id="addEvBtn" type="button">追加</button></form>
+
+<div class="sec"><span>記録</span><span id="sum" style="font-weight:500;color:var(--sub);font-size:14px"></span></div>
+<ul id="log"></ul>
+<div class="bar"><button class="undo" id="undo">1件戻す</button><button class="copy" id="copy">KEEP用にコピー</button></div>
+<textarea class="out" id="out" readonly aria-label="コピー用テキスト"></textarea>
+<button class="gst" id="shareBtn">共有用の画像を作る</button>
+<div style="text-align:center"><button class="link" id="sampleBtn">サンプルデータで見てみる</button></div>
+<div style="text-align:center"><button class="link" id="syncBtn"></button></div>
+<div class="danger"><button class="link" id="clear">すべて消して新しい釣行を始める</button></div>
+
+<div class="mask" id="gmask"><div class="sheet">
+  <h2>ゲストを記録（匹数には数えません）</h2>
+  <label>魚の名前<input id="gN" type="text" placeholder="例：ヒラメ" list="glist"><datalist id="glist"></datalist></label>
+  <div class="two"><label>サイズ<input id="gS" type="text" placeholder="例：35cm"></label><label>メモ<input id="gM" type="text"></label></div>
+  <div class="row2"><button class="b-x" id="gX">閉じる</button><button class="b-save" id="gOk">記録する</button></div>
+</div></div>
+
+<div class="mask" id="mask"><div class="sheet">
+  <h2>記録を直す</h2>
+  <label>時刻<input id="eT" type="time"></label>
+  <label>名前<input id="eN" type="text"></label>
+  <div class="two"><label>サイズ<input id="eS" type="text"></label><label>メモ<input id="eM" type="text"></label></div>
+  <div class="row"><button class="b-x" id="eX">閉じる</button><button class="b-del" id="eD">削除</button><button class="b-save" id="eOk">保存</button></div>
+</div></div>
+<div class="mask" id="cmask"><div class="sheet">
+  <h2>登録しますか？</h2>
+  <div class="cbig" id="cT"></div>
+  <label>メモ（任意）<input id="cM" type="text" placeholder="例：口の周りに傷"></label>
+  <div class="row2"><button class="b-x" id="cX">やめる</button><button class="b-save" id="cOk">登録する</button></div>
+</div></div>
+<div class="mask" id="omask"><div class="sheet">
+  <h2>出来事を記録（時刻は自動）</h2>
+  <div class="chips" id="chips"><button>水面バラシ</button><button>針外れ</button><button>根掛かり</button><button>糸切れ</button><button>アタリのみ</button></div>
+  <label>内容<input id="oN" type="text" placeholder="例：でかかったが水面でバラシ"></label>
+  <div class="row2"><button class="b-x" id="oX">閉じる</button><button class="b-save" id="oOk">記録する</button></div>
+</div></div>
+<div class="mask" id="smask"><div class="sheet" style="max-height:94vh;overflow:auto">
+  <h2>共有用の画像</h2>
+  <img id="simg" alt="共有用の釣果画像" style="width:100%;max-height:58vh;object-fit:contain;border-radius:12px;background:#0a2a33">
+  <div class="hint">保存すると、端末の共有メニューからSNSなどに送れます</div>
+  <div class="row2"><button class="b-x" id="sX">閉じる</button><button class="b-save" id="sGo">保存・共有する</button></div>
+</div></div>
+<div class="mask" id="cmask"><div class="sheet" style="max-height:94vh;overflow:auto">
+  <h2>記録の送信について</h2>
+  <div class="hint" style="text-align:left;line-height:1.7;font-size:14px">釣行を終えるとき、釣行日・港・船宿・舷と釣座番号・潮回り・釣果（魚種、サイズ、時刻）を、氏名などを含まない匿名の記録としてサーバーに送ります。<br>他の人の記録は、直接は見えません。件数がそろった集計としてだけ表示する予定です。<br>タイトルとメモは送りません。<br>この設定は、あとから画面下の「サーバー送信」でいつでも変えられます。記録の削除機能は、今後追加する予定です。</div>
+  <div class="row2"><button class="b-x" id="cNo">端末だけで使う</button><button class="b-save" id="cYes">同意して送る</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.78.0/dist/umd/supabase.js"></script>
+<script>
+(function(){
+var KEY="tsuri-log-v2",SIZES=["特大","大","中","小","特小"];
+var S={title:"",target:"アジ",events:["出船","開始","移動","仕掛けロスト","納竿","入港"],log:[]};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.log)S=p}}catch(e){}
+S.date=S.date||"";S.tide=S.tide||"";S.lunar=S.lunar||0;S.seat=S.seat||"";S.side=S.side||"";S.port=S.port||"";S.ship=S.ship||"";S.ports=S.ports||[];S.ships=S.ships||[];
+var editEv=false,editId=null,uid=Date.now();
+function $(i){return document.getElementById(i)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function hhmm(d){return d.getHours()+":"+("0"+d.getMinutes()).slice(-2)}
+function tick(){var d=new Date();$("now").textContent=hhmm(d);$("date").textContent=(d.getMonth()+1)+"/"+d.getDate()+"（"+"日月火水木金土"[d.getDay()]+"）"}
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove("on")},1800)}
+function counts(){var c={},seq=[];S.log.forEach(function(e){if(e.type==="fish"){c[e.name]=(c[e.name]||0)+1;seq.push(c[e.name])}else seq.push(0)});return{c:c,seq:seq}}
+function tail(e){return(e.size?" "+e.size:"")+(e.memo?" "+e.memo:"")}
+function line(e,n){if(e.type==="fish")return e.t+" "+n+"匹目"+e.name+tail(e);if(e.type==="guest")return e.t+" ゲスト "+e.name+tail(e);return e.t+" "+e.name+(e.memo?" "+e.memo:"")}
+function text(){var k=counts(),o=[];if(S.title)o.push(S.title);var ls0=[locStr(),seatStr()].filter(Boolean).join("　");if(ls0)o.push(ls0);if(S.date)o.push(S.date.replace(/-/g,"/")+(S.tide?"　"+S.tide:""));o.push("");S.log.forEach(function(e,i){o.push(line(e,k.seq[i]))});return o.join("\n")}
+function uniq(type){var a=[];S.log.forEach(function(e){if(e.type===type&&a.indexOf(e.name)<0)a.push(e.name)});return a}
+function render(){
+ var k=counts(),tg=S.target||"";
+ $("title").value=S.title;$("seatNo").value=S.seat;paintSide();$("tripDate").value=S.date;paintTide();$("port").value=S.port;$("ship").value=S.ship;fillLoc();
+ if($("target").value!==tg)$("target").value=tg;
+ $("nm").textContent=tg||"対象魚を入力";
+ $("big").innerHTML=((k.c[tg]||0)+1)+"<small>匹目</small>";
+ var g=S.log.filter(function(e){return e.type==="guest"}).length;
+ $("st").textContent="ここまで "+(k.c[tg]||0)+"匹"+(g?"／ゲスト "+g:"");
+ $("sizes").innerHTML=SIZES.map(function(s){return'<button class="sz" data-sz="'+s+'">'+s+'</button>'}).join("");
+ $("tlist").innerHTML=uniq("fish").map(function(n){return'<option value="'+esc(n)+'">'}).join("");
+ $("glist").innerHTML=uniq("guest").map(function(n){return'<option value="'+esc(n)+'">'}).join("");
+ $("evGrid").innerHTML=S.events.map(function(n,i){return'<span style="position:relative"><button class="evt" data-ev="'+i+'">'+esc(n)+'</button>'+(editEv?'<button class="del" data-delev="'+i+'" aria-label="削除">×</button>':'')+'</span>'}).join("");
+ $("addEv").hidden=!editEv;$("editEv").textContent=editEv?"完了":"編集";
+ var h="";for(var i=S.log.length-1;i>=0;i--){var e=S.log[i],cls=e.type==="event"?"e":"f";
+  var nm=e.type==="fish"?'<i>'+k.seq[i]+'匹目</i>'+esc(e.name):e.type==="guest"?'<u>ゲスト</u>'+esc(e.name):esc(e.name);
+  h+='<li class="'+cls+'" data-id="'+e.id+'"><span class="t">'+e.t+'</span><span class="n">'+nm+'</span><span class="m">'+esc((e.size||"")+(e.size&&e.memo?" ":"")+(e.memo||""))+'</span></li>'}
+ $("log").innerHTML=h||'<div class="empty">大きさのボタンを押して確認すると、時刻つきで記録されます</div>';
+ var tot=0;for(var n in k.c)tot+=k.c[n];$("sum").textContent=tot?"合計 "+tot+"匹":"";
+ $("out").value=text();
+ save();
+}
+function addEntry(type,name,size,memo,tm){
+ S.log.push({id:++uid,type:type,name:name,t:tm||hhmm(new Date()),size:size||"",memo:memo||""});
+ if(navigator.vibrate)try{navigator.vibrate(30)}catch(x){}
+ render();
+}
+
+document.addEventListener("click",function(ev){
+ var b=ev.target.closest("button,li");if(!b)return;
+ if(b.dataset.sz){
+  var tg=($("target").value||"").trim();
+  if(!tg){toast("先に対象魚を入力してください");$("target").focus();return}
+  S.target=tg;openConfirm(tg,b.dataset.sz);
+ }
+ else if(b.dataset.ev!==undefined){addEntry("event",S.events[b.dataset.ev],"","")}
+ else if(b.dataset.delev!==undefined){S.events.splice(+b.dataset.delev,1);render()}
+ else if(b.tagName==="LI"&&b.dataset.id){openEdit(+b.dataset.id)}
+});
+$("target").oninput=function(){S.target=this.value.trim();var k=counts(),tg=S.target;$("nm").textContent=tg||"対象魚を入力";$("big").innerHTML=((k.c[tg]||0)+1)+"<small>匹目</small>";$("st").textContent="ここまで "+(k.c[tg]||0)+"匹";save()};
+$("editEv").onclick=function(){editEv=!editEv;render()};
+function addEvt(){var v=$("newEv").value.trim();if(v&&S.events.indexOf(v)<0)S.events.push(v);$("newEv").value="";render()}
+$("addEvBtn").onclick=addEvt;
+$("newEv").onkeydown=function(e){if(e.key==="Enter")addEvt()};
+$("title").oninput=function(){S.title=this.value;save();$("out").value=text()};
+$("undo").onclick=function(){if(S.log.length){S.log.pop();render();toast("1件戻しました")}};
+
+var pend=null,lock=0;
+function openConfirm(tg,sz){var k=counts();pend={tg:tg,sz:sz};$("cM").value="";$("cT").innerHTML='<b>'+((k.c[tg]||0)+1)+'匹目</b><span>'+esc(tg)+'　'+esc(sz)+'</span>';$("cOk").disabled=true;$("cmask").classList.add("on");clearTimeout(lock);lock=setTimeout(function(){$("cOk").disabled=false},600)}
+function closeConfirm(){$("cmask").classList.remove("on");pend=null}
+$("cX").onclick=closeConfirm;
+$("cOk").onclick=function(){if(!pend||this.disabled)return;var p=pend;closeConfirm();addEntry("fish",p.tg,p.sz,$("cM").value.trim())};
+var otT="";
+$("oth").onclick=function(){otT=hhmm(new Date());$("oN").value="";$("omask").classList.add("on");setTimeout(function(){$("oN").focus()},50)};
+function closeO(){$("omask").classList.remove("on")}
+$("oX").onclick=closeO;
+$("omask").onclick=function(e){if(e.target===this)closeO()};
+$("chips").onclick=function(e){var b=e.target.closest("button");if(!b)return;var i=$("oN");i.value=(i.value?i.value+" ":"")+b.textContent;i.focus()};
+$("oOk").onclick=function(){var n=$("oN").value.trim();if(!n){toast("内容を入力してください");return}addEntry("event",n,"","",otT);closeO()};
+$("oN").onkeydown=function(e){if(e.key==="Enter")$("oOk").click()};
+$("gst").onclick=function(){$("gN").value="";$("gS").value="";$("gM").value="";$("gmask").classList.add("on");setTimeout(function(){$("gN").focus()},50)};
+function closeG(){$("gmask").classList.remove("on")}
+$("gX").onclick=closeG;
+$("gmask").onclick=function(e){if(e.target===this)closeG()};
+$("gOk").onclick=function(){var n=$("gN").value.trim();if(!n){toast("魚の名前を入力してください");return}
+ addEntry("guest",n,$("gS").value.trim(),$("gM").value.trim());closeG()};
+
+function openEdit(id){
+ var e=S.log.filter(function(x){return x.id===id})[0];if(!e)return;editId=id;
+ var p=e.t.split(":");$("eT").value=("0"+p[0]).slice(-2)+":"+p[1];
+ $("eN").value=e.name;$("eS").value=e.size||"";$("eM").value=e.memo||"";
+ $("mask").classList.add("on");
+}
+function closeEdit(){$("mask").classList.remove("on");editId=null}
+$("eX").onclick=closeEdit;
+$("mask").onclick=function(e){if(e.target===this)closeEdit()};
+$("eOk").onclick=function(){
+ var e=S.log.filter(function(x){return x.id===editId})[0];
+ if(e){var t=$("eT").value;if(t){var q=t.split(":");e.t=(+q[0])+":"+q[1]}
+  e.name=$("eN").value.trim()||e.name;e.size=$("eS").value.trim();e.memo=$("eM").value.trim()}
+ closeEdit();render();
+};
+$("eD").onclick=function(){S.log=S.log.filter(function(x){return x.id!==editId});closeEdit();render()};
+
+$("copy").onclick=function(){
+ var t=text(),ok=false,msg="コピーしました。KEEPに貼り付けてください";
+ function fb(){var o=$("out");o.removeAttribute("readonly");o.focus();o.select();try{ok=document.execCommand("copy")}catch(x){}o.setAttribute("readonly","");toast(ok?msg:"下の文章を長押ししてコピーしてください")}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast(msg)},fb)}else fb();
+};
+var armed=false,CL="すべて消して新しい釣行を始める";
+$("clear").onclick=function(){
+ var b=this;
+ if(!armed){armed=true;b.textContent="本当に消す？もう一度タップ";setTimeout(function(){armed=false;b.textContent=CL},3000);return}
+ armed=false;b.textContent=CL;
+ endTrip(function(){S.log=[];S.title="";S.seat="";S.side="";S.date=todayStr();calcTide();render();toast("新しい釣行を始めました")});
+};
+/*TIDE-START*/
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function newMoonJD(k){
+ var T=k/1236.85,r=Math.PI/180,T2=T*T,T3=T2*T,T4=T3*T;
+ var J=2451550.09766+29.530588861*k+0.00015437*T2-0.00000015*T3+0.00000000073*T4;
+ var E=1-0.002516*T-0.0000074*T2;
+ var M=(2.5534+29.1053567*k-0.0000014*T2-0.00000011*T3)*r;
+ var Mp=(201.5643+385.81693528*k+0.0107582*T2+0.00001238*T3-0.000000058*T4)*r;
+ var F=(160.7108+390.67050284*k-0.0016118*T2-0.00000227*T3+0.000000011*T4)*r;
+ var O=(124.7746-1.56375588*k+0.0020672*T2+0.00000215*T3)*r,S=Math.sin;
+ var s=-0.4072*S(Mp)+0.17241*E*S(M)+0.01608*S(2*Mp)+0.01039*S(2*F)+0.00739*E*S(Mp-M)-0.00514*E*S(Mp+M)+0.00208*E*E*S(2*M)-0.00111*S(Mp-2*F)-0.00057*S(Mp+2*F)+0.00056*E*S(2*Mp+M)-0.00042*S(3*Mp)+0.00042*E*S(M+2*F)+0.00038*E*S(M-2*F)-0.00024*E*S(2*Mp-M)-0.00017*S(O)-0.00007*S(Mp+2*M)+0.00004*S(2*Mp-2*F)+0.00004*S(3*M)+0.00003*S(Mp+M-2*F)+0.00003*S(2*Mp+2*F)-0.00003*S(Mp+M+2*F)+0.00003*S(Mp-M+2*F)-0.00002*S(Mp-M-2*F)-0.00002*S(3*Mp+M)+0.00002*S(4*Mp);
+ var A=[[299.77,0.107408,0.000325],[251.88,0.016321,0.000165],[251.83,26.651886,0.000164],[349.42,36.412478,0.000126],[84.66,18.206239,0.00011],[141.74,53.303771,0.000062],[207.14,2.453732,0.00006],[154.84,7.30686,0.000056],[34.52,27.261239,0.000047],[207.19,0.121824,0.000042],[291.34,1.844379,0.00004],[161.72,24.198154,0.000037],[239.56,25.513099,0.000035],[331.55,3.592518,0.000023]],p=0;
+ A.forEach(function(a,i){p+=a[2]*S((a[0]+a[1]*k-(i===0?0.009173*T2:0))*r)});
+ return J+s+p;
+}
+var TIDE_NAME=(function(){var t=[],g={"大潮":[1,2,14,15,16,17,29,30],"中潮":[3,4,5,6,12,13,18,19,20,21,27,28],"小潮":[7,8,9,22,23,24],"長潮":[10,25],"若潮":[11,26]};Object.keys(g).forEach(function(n){g[n].forEach(function(d){t[d]=n})});return t})();
+function tideInfo(ds){
+ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(ds||"");if(!m)return null;
+ var jdn=Math.floor(Date.UTC(+m[1],+m[2]-1,+m[3])/86400000)+2440588,k0=Math.floor((jdn-2451550.1)/29.530588861),best=null;
+ for(var k=k0-1;k<=k0+2;k++){var j=Math.floor(newMoonJD(k)+9/24+0.5);if(j<=jdn&&(best===null||j>best))best=j}
+ var day=jdn-best+1;if(day<1||day>30)return null;
+ return {name:TIDE_NAME[day],day:day};
+}
+function calcTide(){var t=tideInfo(S.date);S.tide=t?t.name:"";S.lunar=t?t.day:0}
+function paintTide(){$("tchip").innerHTML=S.tide?S.tide+"<small>旧暦"+S.lunar+"日・目安</small>":"—"}
+$("tripDate").onchange=function(){S.date=this.value||todayStr();this.value=S.date;calcTide();paintTide();save()};
+/*TIDE-END*/
+if(!S.date||!S.log.length)S.date=todayStr();calcTide();
+function seatStr(){return (S.side?S.side+"舷":"")+((S.side&&S.seat)?" ":"")+(S.seat?S.seat+"番":"")}
+function paintSide(){$("sdR").classList.toggle("on",S.side==="右");$("sdL").classList.toggle("on",S.side==="左")}
+$("sdR").onclick=function(){S.side=S.side==="右"?"":"右";paintSide();save()};
+$("sdL").onclick=function(){S.side=S.side==="左"?"":"左";paintSide();save()};
+$("seatNo").oninput=function(){var v=this.value.normalize("NFKC").replace(/[^0-9]/g,"").slice(0,3);this.value=v;S.seat=v;save()};
+function locStr(){return [S.port,S.ship].filter(Boolean).join("／")}
+function cleanName(v){return String(v||"").normalize("NFKC").replace(/\s+/g," ").trim()}
+function pushHist(arr,v){var i=-1;arr.forEach(function(x,j){if(x.toLowerCase()===v.toLowerCase())i=j});if(i>=0)arr.splice(i,1);arr.unshift(v);if(arr.length>50)arr.length=50}
+function fillOpts(id,arr){var d=$(id);d.innerHTML="";arr.forEach(function(v){var o=document.createElement("option");o.value=v;d.appendChild(o)})}
+function fillLoc(){fillOpts("plist",S.ports);fillOpts("slist",S.ships)}
+function bindLoc(id,key,hist){
+ $(id).oninput=function(){S[key]=this.value;save()};
+ $(id).onchange=function(){var v=cleanName(this.value);this.value=v;S[key]=v;if(v)pushHist(S[hist],v);save();fillLoc()};
+}
+bindLoc("port","port","ports");bindLoc("ship","ship","ships");
+/*SYNC-START*/
+var SB_URL="https://irwwjbqiozwzscdawrda.supabase.co",SB_KEY="sb_publishable_hXMzkuinjvkhlK1cgQFP1g_3_cEWZtu",OB="tsuri-outbox-v1",sb=null,flushing=false,lastErr="",pendingCb=null;
+S.consent=S.consent||"";
+try{if(window.supabase&&window.supabase.createClient)sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}})}catch(e){sb=null}
+function uuid(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();return"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)})}
+function getOB(){try{return JSON.parse(localStorage.getItem(OB)||"[]")}catch(e){return[]}}
+function setOB(a){try{localStorage.setItem(OB,JSON.stringify(a))}catch(e){}}
+function tOK(t){return/^[0-9]{1,2}:[0-9]{2}$/.test(t||"")?t:null}
+function cut(v){v=String(v||"").trim().slice(0,40);return v||null}
+function buildItem(){
+ var tid=uuid(),first=S.log[0],last=S.log[S.log.length-1],seat=parseInt(S.seat,10);
+ var trip={id:tid,trip_date:S.date||todayStr(),port:cut(S.port),ship:cut(S.ship),side:(S.side==="右"||S.side==="左")?S.side:null,seat_no:(seat>=1&&seat<=99)?seat:null,tide:S.tide||null,lunar_day:(S.lunar>=1&&S.lunar<=30)?S.lunar:null,target:cut(S.target),start_time:tOK(first&&first.t),end_time:tOK(last&&last.t)};
+ var ct=S.log.filter(function(e){return e.type==="fish"||e.type==="guest"}).map(function(e){return{id:uuid(),trip_id:tid,kind:e.type,species:cut(e.name)||"不明",size:SIZES.indexOf(e.size)>=0?e.size:null,caught_time:tOK(e.t)}});
+ return{trip:trip,catches:ct};
+}
+function paintSync(){
+ var n=getOB().length,m;
+ if(!sb)m="サーバー送信：この環境では使えません";
+ else if(S.consent==="yes")m="サーバー送信：オン"+(n?"（未送信"+n+"件）":"");
+ else if(S.consent==="no")m="サーバー送信：オフ（端末のみ）";
+ else m="サーバー送信：未設定";
+ if(sb&&S.consent==="yes"&&n&&lastErr)m+=" ／ "+lastErr;
+ $("syncBtn").textContent=m;
+}
+async function ensureSession(){
+ var r=await sb.auth.getSession();
+ if(r.data&&r.data.session)return r.data.session;
+ var a=await sb.auth.signInAnonymously();
+ if(a.error)throw a.error;
+ return a.data.session;
+}
+async function flush(){
+ if(!sb||S.consent!=="yes"||flushing)return;
+ var q=getOB();
+ if(!q.length){paintSync();return}
+ flushing=true;
+ try{
+  await ensureSession();
+  while(q.length){
+   var it=q[0],r1=await sb.from("trips").upsert(it.trip,{onConflict:"id"});
+   if(r1.error){
+    if(r1.error.code&&/^(22|23)/.test(r1.error.code)){q.shift();setOB(q);lastErr="形式エラーで1件送れませんでした";continue}
+    throw r1.error;
+   }
+   if(it.catches.length){
+    var r2=await sb.from("catches").upsert(it.catches,{onConflict:"id"});
+    if(r2.error){
+     if(r2.error.code&&/^(22|23)/.test(r2.error.code)){q.shift();setOB(q);lastErr="形式エラーで1件送れませんでした";continue}
+     throw r2.error;
+    }
+   }
+   q.shift();setOB(q);lastErr="";
+  }
+ }catch(e){lastErr=String((e&&e.message)||e).slice(0,60)}
+ flushing=false;paintSync();
+}
+function askConsent(cb){pendingCb=cb;$("cmask").classList.add("on")}
+function endTrip(done){
+ if(!S.log.length){done();return}
+ if(S.consent===""){askConsent(function(){endTrip(done)});return}
+ if(S.consent==="yes"){var q=getOB();q.push(buildItem());setOB(q);flush()}
+ done();paintSync();
+}
+$("syncBtn").onclick=function(){askConsent(null)};
+$("cYes").onclick=function(){S.consent="yes";save();$("cmask").classList.remove("on");var f=pendingCb;pendingCb=null;paintSync();if(f)f();flush()};
+$("cNo").onclick=function(){S.consent="no";setOB([]);save();$("cmask").classList.remove("on");var f=pendingCb;pendingCb=null;paintSync();if(f)f()};
+window.addEventListener("online",flush);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)flush()});
+setInterval(flush,60000);setTimeout(flush,1500);paintSync();
+/*SYNC-END*/
+var FONT='"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif',shareBlob=null;
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function drawShare(lg,title,tg,loc,seat,meta){
+ var W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;var c=cv.getContext("2d");
+ function T(s,x,y,sz,wt,col,al){c.font=wt+" "+sz+"px "+FONT;c.fillStyle=col;c.textAlign=al||"left";c.textBaseline="alphabetic";c.fillText(s,x,y)}
+ var fish=lg.filter(function(e){return e.type==="fish"}),guest=lg.filter(function(e){return e.type==="guest"}).length;
+ var main=fish.filter(function(e){return e.name===tg});
+ if(!main.length){main=fish;tg=fish.length?fish[0].name:(tg||"")}
+ var sp={};fish.forEach(function(e){if(e.name!==tg)sp[e.name]=(sp[e.name]||0)+1});
+ var others=Object.keys(sp).slice(0,3).map(function(n){return n+" "+sp[n]}).join("／");
+ var sz={};SIZES.forEach(function(s){sz[s]=0});main.forEach(function(e){if(sz[e.size]!==undefined)sz[e.size]++});
+ var hr={},hs=[];main.forEach(function(e){var h=+e.t.split(":")[0];hr[h]=(hr[h]||0)+1;hs.push(h)});
+ var g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,"#0f5c6e");g.addColorStop(1,"#08242c");c.fillStyle=g;c.fillRect(0,0,W,H);
+ T("釣果ログ",80,100,34,700,"#8fc7d2");
+ if(loc){var ls=34;do{c.font="700 "+ls+"px "+FONT;if(c.measureText(loc).width<=700)break;ls-=2}while(ls>20);T(loc,1000,100,ls,700,"#b9dbe2","right")}
+ var ts=title||"釣行記録",s=64;do{c.font="900 "+s+"px "+FONT;if(c.measureText(ts).width<=920)break;s-=2}while(s>30);
+ T(ts,80,185,s,900,"#ffffff");
+ var d=(meta&&meta.date)?new Date(meta.date+"T00:00:00"):new Date(),dt=(d.getMonth()+1)+"/"+d.getDate()+"（"+"日月火水木金土"[d.getDay()]+"）";
+ var rng=lg.length?"　"+lg[0].t+"〜"+lg[lg.length-1].t:"";
+ T(dt+((meta&&meta.tide)?"　"+meta.tide:"")+rng,80,245,36,500,"#b9dbe2");
+ if(seat)T(seat,1000,248,44,900,"#ff8a45","right");
+ c.fillStyle="rgba(255,255,255,0.09)";rr(c,60,290,960,300,28);c.fill();
+ T(tg||"対象魚",100,370,56,900,"#ffffff");
+ T(String(main.length),100,540,210,900,"#ff8a45");
+ c.font="900 210px "+FONT;var nw=c.measureText(String(main.length)).width;
+ T("匹",100+nw+12,540,80,900,"#ffffff");
+ var sub=[];if(others)sub.push("ほか "+others);if(guest)sub.push("ゲスト "+guest);
+ T(sub.join("　"),1000,555,34,500,"#b9dbe2","right");
+ T("サイズ内訳",80,665,36,900,"#ffffff");
+ var mx=Math.max.apply(null,SIZES.map(function(k){return sz[k]}).concat([1]));
+ SIZES.forEach(function(k,i){var y=700+i*62;T(k,80,y+40,36,700,"#ffffff");
+  c.fillStyle="rgba(255,255,255,0.1)";rr(c,200,y+6,680,44,22);c.fill();
+  var w=Math.max(sz[k]?44:0,680*sz[k]/mx);if(w>0){c.fillStyle="#2a8aa0";rr(c,200,y+6,w,44,22);c.fill()}
+  T(String(sz[k]),1000,y+40,40,900,"#ffffff","right")});
+ T("時間帯別",80,1050,36,900,"#ffffff");
+ if(hs.length){var a=Math.min.apply(null,hs),b=Math.max.apply(null,hs),n=b-a+1,hm=Math.max.apply(null,Object.keys(hr).map(function(k){return hr[k]})),
+  bw=Math.min(90,960/n-14),gap=(960-bw*n)/(n+1);
+  for(var h=a;h<=b;h++){var v=hr[h]||0,bh=v?Math.max(14,150*v/hm):4,x=60+gap+(h-a)*(bw+gap);
+   c.fillStyle=v?"#e4580f":"rgba(255,255,255,0.15)";rr(c,x,1240-bh,bw,bh,10);c.fill();
+   if(v)T(String(v),x+bw/2,1240-bh-10,30,900,"#ffffff","center");
+   T(h+"時",x+bw/2,1285,28,500,"#b9dbe2","center")}}
+ else T("まだ記録がありません",80,1150,32,500,"#b9dbe2");
+ T("#船釣り　#釣果ログ",1000,1325,28,500,"#6fa3af","right");
+ return cv;
+}
+function showShare(lg,title,tg,loc,seat,meta){
+ var fl=(document.fonts&&document.fonts.load)?Promise.all([500,700,900].map(function(w){return document.fonts.load(w+' 40px "Zen Kaku Gothic New"',"釣果ログ匹サイズ内訳時間帯別")})):Promise.resolve();
+ fl.catch(function(){}).then(function(){
+  var cv=drawShare(lg,title,tg,loc,seat,meta);$("simg").src=cv.toDataURL("image/png");
+  cv.toBlob(function(b){shareBlob=b});
+  $("smask").classList.add("on");
+ });
+}
+$("shareBtn").onclick=function(){
+ if(!S.log.some(function(e){return e.type==="fish"})){toast("釣果が記録されると画像が作れます");return}
+ showShare(S.log,S.title,S.target,locStr(),seatStr(),{date:S.date,tide:S.tide});
+};
+$("sampleBtn").onclick=function(){
+ var tm=["6:10","6:25","6:40","6:55","7:05","7:20","7:35","7:50","8:15","8:30","9:05","9:20","9:45","10:10","10:40","11:15"],
+ szs=["中","大","中","小","中","中","特大","中","小","大","中","小","中","小","特小","中"],lg=[];
+ tm.forEach(function(t,i){lg.push({type:"fish",name:"アジ",t:t,size:szs[i]})});
+ lg.splice(5,0,{type:"fish",name:"マダイ",t:"7:12",size:"大"});lg.push({type:"guest",name:"サバ",t:"9:30"});
+ lg.unshift({type:"event",name:"出船",t:"5:30"});
+ showShare(lg,"R8.11 大原 LTアジ","アジ","大原／サンプル丸","右舷 8番",{date:todayStr(),tide:(tideInfo(todayStr())||{}).name||""});
+};
+$("sX").onclick=function(){$("smask").classList.remove("on")};
+$("smask").onclick=function(e){if(e.target===this)this.classList.remove("on")};
+var DL=null;
+try{if(window.claude&&window.claude.use)window.claude.use("downloads").then(function(d){DL=d}).catch(function(){})}catch(e){}
+$("sGo").onclick=function(){
+ if(!shareBlob){toast("画像を準備中です。もう一度押してください");return}
+ if(DL){DL.save({filename:"tsuri-log.png",data:shareBlob}).then(function(){toast("保存しました")}).catch(function(e){
+  if(e&&e.code==="declined")return;
+  toast(e&&e.code==="host_unavailable"?"このアプリでは保存できません。ブラウザで開いてください":"保存できませんでした")});return}
+ var f=new File([shareBlob],"tsuri-log.png",{type:"image/png"});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:"釣果ログ"}).catch(function(){})}
+ else toast("この環境では保存できません。ブラウザで開いてください");
+};
+tick();setInterval(tick,15000);render();
+})();
+</script>
+</body>
+</html>
