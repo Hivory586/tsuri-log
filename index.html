@@ -82,6 +82,9 @@ textarea.out{width:100%;height:150px;margin-top:8px;border:2px solid var(--line)
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:92%;text-align:center}
 .toast.on{opacity:1}
 </style>
+<meta name="description" content="船釣りの釣果を、釣行ごとに記録して、画像で共有できる無料の記録アプリ。">
+<meta property="og:title" content="釣果ログ">
+<meta property="og:description" content="船釣りの釣果を、釣行ごとに記録して、画像で共有できる無料の記録アプリ。">
 </head>
 <body>
 <h1>釣果ログ</h1>
@@ -114,6 +117,7 @@ textarea.out{width:100%;height:150px;margin-top:8px;border:2px solid var(--line)
 <button class="gst" id="shareBtn">共有用の画像を作る</button>
 <div style="text-align:center"><button class="link" id="sampleBtn">サンプルデータで見てみる</button></div>
 <div style="text-align:center"><button class="link" id="syncBtn"></button></div>
+<div style="text-align:center"><button class="link" id="histBtn">過去の記録を見る</button></div>
 <div class="danger"><button class="link" id="clear">すべて消して新しい釣行を始める</button></div>
 
 <div class="mask" id="gmask"><div class="sheet">
@@ -152,6 +156,11 @@ textarea.out{width:100%;height:150px;margin-top:8px;border:2px solid var(--line)
   <h2>記録の送信について</h2>
   <div class="hint" style="text-align:left;line-height:1.7;font-size:14px">釣行を終えるとき、釣行日・港・船宿・舷と釣座番号・潮回り・釣果（魚種、サイズ、時刻）を、氏名などを含まない匿名の記録としてサーバーに送ります。<br>他の人の記録は、直接は見えません。件数がそろった集計としてだけ表示する予定です。<br>タイトルとメモは送りません。<br>この設定は、あとから画面下の「サーバー送信」でいつでも変えられます。記録の削除機能は、今後追加する予定です。</div>
   <div class="row2"><button class="b-x" id="cNo">端末だけで使う</button><button class="b-save" id="cYes">同意して送る</button></div>
+</div></div>
+<div class="mask" id="hmask"><div class="sheet" style="max-height:94vh;overflow:auto">
+  <h2>過去の記録</h2>
+  <div id="hlist" class="hint" style="text-align:left"></div>
+  <div class="row2"><button class="b-x" id="hX">閉じる</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
 
@@ -381,6 +390,26 @@ $("cNo").onclick=function(){S.consent="no";setOB([]);save();$("ymask").classList
 window.addEventListener("online",flush);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)flush()});
 setInterval(flush,60000);setTimeout(flush,1500);paintSync();
+async function showHist(){
+ var box=$("hlist");box.textContent="読み込み中…";$("hmask").classList.add("on");
+ if(!sb||S.consent!=="yes"){box.textContent="サーバー送信をオンにすると、送信済みの記録をここで見られます。";return}
+ try{
+  await ensureSession();
+  var r=await sb.from("trips").select("id,trip_date,port,ship,side,seat_no,tide,catches(count)").eq("catches.kind","fish").order("trip_date",{ascending:false}).limit(50);
+  if(r.error)throw r.error;
+  box.textContent="";
+  var n=getOB().length;
+  if(n){var p=document.createElement("div");p.textContent="未送信："+n+"件（電波が入ると送ります）";box.appendChild(p)}
+  if(!r.data.length){var e=document.createElement("div");e.textContent="送信済みの記録は、まだありません。";box.appendChild(e);return}
+  r.data.forEach(function(t){
+   var c=t.catches&&t.catches[0]?t.catches[0].count:0,d=document.createElement("div");
+   d.style.cssText="padding:10px 0;border-bottom:1px solid var(--line)";
+   var a=document.createElement("b");a.textContent=t.trip_date.replace(/-/g,"/")+(t.tide?"　"+t.tide:"");
+   var b=document.createElement("div");b.textContent=[t.port,t.ship].filter(Boolean).join("／")+((t.side||t.seat_no)?"　"+(t.side?t.side+"舷":"")+(t.seat_no?" "+t.seat_no+"番":""):"")+"　"+c+"匹";
+   d.appendChild(a);d.appendChild(b);box.appendChild(d)});
+ }catch(e){box.textContent="読み込めませんでした："+String((e&&e.message)||e).slice(0,80)}
+}
+$("histBtn").onclick=showHist;$("hX").onclick=function(){$("hmask").classList.remove("on")};
 /*SYNC-END*/
 var FONT='"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif',shareBlob=null;
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -424,7 +453,7 @@ function drawShare(lg,title,tg,loc,seat,meta){
    if(v)T(String(v),x+bw/2,1240-bh-10,30,900,"#ffffff","center");
    T(h+"時",x+bw/2,1285,28,500,"#b9dbe2","center")}}
  else T("まだ記録がありません",80,1150,32,500,"#b9dbe2");
- T("#船釣り　#釣果ログ",1000,1325,28,500,"#6fa3af","right");
+ T("釣果ログ  hivory586.github.io/tsuri-log",80,1325,26,500,"#8fc7d2");T("#船釣り",1000,1325,26,500,"#6fa3af","right");
  return cv;
 }
 function showShare(lg,title,tg,loc,seat,meta){
