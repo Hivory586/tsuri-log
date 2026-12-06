@@ -117,8 +117,9 @@ textarea.out{width:100%;height:150px;margin-top:8px;border:2px solid var(--line)
 <button class="gst" id="shareBtn">共有用の画像を作る</button>
 <div style="text-align:center"><button class="link" id="sampleBtn">サンプルデータで見てみる</button></div>
 <div style="text-align:center"><button class="link" id="syncBtn"></button></div>
+<button class="gst" id="saveBtn">この釣行を保存する</button>
 <div style="text-align:center"><button class="link" id="histBtn">過去の記録を見る</button></div>
-<div class="danger"><button class="link" id="clear">すべて消して新しい釣行を始める</button></div>
+<div class="danger"><button class="link" id="clear">この画面の記録を、すべて消す</button></div>
 
 <div class="mask" id="gmask"><div class="sheet">
   <h2>ゲストを記録（匹数には数えません）</h2>
@@ -154,8 +155,15 @@ textarea.out{width:100%;height:150px;margin-top:8px;border:2px solid var(--line)
 </div></div>
 <div class="mask" id="ymask"><div class="sheet" style="max-height:94vh;overflow:auto">
   <h2>記録の送信について</h2>
-  <div class="hint" style="text-align:left;line-height:1.7;font-size:14px">釣行を終えるとき、釣行日・港・船宿・舷と釣座番号・潮回り・釣果（魚種、サイズ、時刻）を、氏名などを含まない匿名の記録としてサーバーに送ります。<br>他の人の記録は、直接は見えません。件数がそろった集計としてだけ表示する予定です。<br>タイトルとメモは送りません。<br>この設定は、あとから画面下の「サーバー送信」でいつでも変えられます。記録の削除機能は、今後追加する予定です。</div>
-  <div class="row2"><button class="b-x" id="cNo">端末だけで使う</button><button class="b-save" id="cYes">同意して送る</button></div>
+  <div class="hint" style="text-align:left;line-height:1.7;font-size:14px">「サーバーに送って保存する」を選ぶと、釣行日・港・船宿・舷と釣座番号・潮回り・釣果（魚種、サイズ、時刻）を、氏名などを含まない匿名の記録として、サーバーに送ります。<br>他の人の記録は、直接は見えません。件数がそろった集計としてだけ表示する予定です。<br>タイトルとメモは送りません。<br>記録の削除機能は、今後追加する予定です。</div>
+  <div class="row2"><button class="b-x" id="cNo">やめる</button><button class="b-save" id="cYes">同意して送る</button></div>
+</div></div>
+<div class="mask" id="vmask"><div class="sheet">
+  <h2>この釣行の保存方法</h2>
+  <div class="hint" style="text-align:left;line-height:1.7;font-size:14px">どちらを選んでも、保存後は画面の記録が空になり、「過去の記録を見る」から見返せます。</div>
+  <button class="gst" id="vLocal">端末だけに保存する</button>
+  <button class="gst" id="vServer" style="margin-top:8px">サーバーに送って保存する（匿名）</button>
+  <div class="row2"><button class="b-x" id="vX">やめる</button></div>
 </div></div>
 <div class="mask" id="hmask"><div class="sheet" style="max-height:94vh;overflow:auto">
   <h2>過去の記録</h2>
@@ -271,12 +279,12 @@ $("copy").onclick=function(){
  function fb(){var o=$("out");o.removeAttribute("readonly");o.focus();o.select();try{ok=document.execCommand("copy")}catch(x){}o.setAttribute("readonly","");toast(ok?msg:"下の文章を長押ししてコピーしてください")}
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast(msg)},fb)}else fb();
 };
-var armed=false,CL="すべて消して新しい釣行を始める";
+var armed=false,CL="この画面の記録を、すべて消す";
 $("clear").onclick=function(){
  var b=this;
  if(!armed){armed=true;b.textContent="本当に消す？もう一度タップ";setTimeout(function(){armed=false;b.textContent=CL},3000);return}
  armed=false;b.textContent=CL;
- endTrip(function(){S.log=[];S.title="";S.seat="";S.side="";S.date=todayStr();calcTide();render();toast("新しい釣行を始めました")});
+ resetTrip();toast("画面の記録を、すべて消しました");
 };
 /*TIDE-START*/
 function todayStr(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
@@ -337,13 +345,9 @@ function buildItem(){
  return{trip:trip,catches:ct};
 }
 function paintSync(){
- var n=getOB().length,m;
- if(!sb)m="サーバー送信：この環境では使えません";
- else if(S.consent==="yes")m="サーバー送信：オン"+(n?"（未送信"+n+"件）":"");
- else if(S.consent==="no")m="サーバー送信：オフ（端末のみ）";
- else m="サーバー送信：未設定";
- if(sb&&S.consent==="yes"&&n&&lastErr)m+=" ／ "+lastErr;
- $("syncBtn").textContent=m;
+ var n=getOB().length,b=$("syncBtn");
+ b.textContent=n?("未送信"+n+"件（電波が入ると自動で送ります。タップで今すぐ再送）"+(lastErr?" ／ "+lastErr:"")):"";
+ b.style.display=n?"":"none";
 }
 async function ensureSession(){
  var r=await sb.auth.getSession();
@@ -384,31 +388,56 @@ function endTrip(done){
  if(S.consent==="yes"){var q=getOB();q.push(buildItem());setOB(q);flush()}
  done();paintSync();
 }
-$("syncBtn").onclick=function(){askConsent(null)};
+$("syncBtn").onclick=function(){flush()};
 $("cYes").onclick=function(){S.consent="yes";save();$("ymask").classList.remove("on");var f=pendingCb;pendingCb=null;paintSync();if(f)f();flush()};
-$("cNo").onclick=function(){S.consent="no";setOB([]);save();$("ymask").classList.remove("on");var f=pendingCb;pendingCb=null;paintSync();if(f)f()};
+$("cNo").onclick=function(){$("ymask").classList.remove("on");pendingCb=null};
 window.addEventListener("online",flush);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)flush()});
 setInterval(flush,60000);setTimeout(flush,1500);paintSync();
+S.archive=S.archive||[];
+function resetTrip(){S.log=[];S.title="";S.seat="";S.side="";S.date=todayStr();calcTide();render()}
+function saveTrip(mode){
+ if(!S.log.length){toast("記録がありません");return}
+ var it=buildItem();
+ if(mode==="server"){
+  if(S.consent!=="yes"){askConsent(function(){saveTrip("server")});return}
+  var q=getOB();q.push(it);setOB(q);flush();
+ }else{
+  var n=it.catches.filter(function(c){return c.kind==="fish"}).length;
+  S.archive.unshift({trip:it.trip,n:n});if(S.archive.length>200)S.archive.length=200;save();
+ }
+ resetTrip();paintSync();toast(mode==="server"?"サーバーへの保存を始めました":"端末に保存しました");
+}
+function rowEl(t,c,box){
+ var d=document.createElement("div");d.style.cssText="padding:10px 0;border-bottom:1px solid var(--line)";
+ var a=document.createElement("b");a.textContent=t.trip_date.replace(/-/g,"/")+(t.tide?"　"+t.tide:"");
+ var e=document.createElement("div");e.textContent=[t.port,t.ship].filter(Boolean).join("／")+((t.side||t.seat_no)?"　"+(t.side?t.side+"舷":"")+(t.seat_no?" "+t.seat_no+"番":""):"")+"　"+c+"匹";
+ d.appendChild(a);d.appendChild(e);box.appendChild(d)
+}
+function hHead(box,txt){var h=document.createElement("div");h.style.cssText="font-weight:900;margin:12px 0 2px";h.textContent=txt;box.appendChild(h)}
+function hNote(box,txt){var h=document.createElement("div");h.textContent=txt;box.appendChild(h)}
 async function showHist(){
- var box=$("hlist");box.textContent="読み込み中…";$("hmask").classList.add("on");
- if(!sb||S.consent!=="yes"){box.textContent="サーバー送信をオンにすると、送信済みの記録をここで見られます。";return}
+ var box=$("hlist");box.textContent="";$("hmask").classList.add("on");
+ hHead(box,"端末のみの記録");
+ if(!S.archive.length)hNote(box,"まだありません。");
+ S.archive.forEach(function(x){rowEl(x.trip,x.n,box)});
+ hHead(box,"サーバーの記録");
+ var n=getOB().length;if(n)hNote(box,"未送信："+n+"件（電波が入ると送ります）");
+ if(!sb||S.consent!=="yes"){hNote(box,"「サーバーに送って保存する」を選ぶと、ここに表示されます。");return}
+ var w=document.createElement("div");w.textContent="読み込み中…";box.appendChild(w);
  try{
   await ensureSession();
   var r=await sb.from("trips").select("id,trip_date,port,ship,side,seat_no,tide,catches(count)").eq("catches.kind","fish").order("trip_date",{ascending:false}).limit(50);
   if(r.error)throw r.error;
-  box.textContent="";
-  var n=getOB().length;
-  if(n){var p=document.createElement("div");p.textContent="未送信："+n+"件（電波が入ると送ります）";box.appendChild(p)}
-  if(!r.data.length){var e=document.createElement("div");e.textContent="送信済みの記録は、まだありません。";box.appendChild(e);return}
-  r.data.forEach(function(t){
-   var c=t.catches&&t.catches[0]?t.catches[0].count:0,d=document.createElement("div");
-   d.style.cssText="padding:10px 0;border-bottom:1px solid var(--line)";
-   var a=document.createElement("b");a.textContent=t.trip_date.replace(/-/g,"/")+(t.tide?"　"+t.tide:"");
-   var b=document.createElement("div");b.textContent=[t.port,t.ship].filter(Boolean).join("／")+((t.side||t.seat_no)?"　"+(t.side?t.side+"舷":"")+(t.seat_no?" "+t.seat_no+"番":""):"")+"　"+c+"匹";
-   d.appendChild(a);d.appendChild(b);box.appendChild(d)});
- }catch(e){box.textContent="読み込めませんでした："+String((e&&e.message)||e).slice(0,80)}
+  w.remove();
+  if(!r.data.length)hNote(box,"送信済みの記録は、まだありません。");
+  r.data.forEach(function(t){rowEl(t,t.catches&&t.catches[0]?t.catches[0].count:0,box)});
+ }catch(e){w.textContent="読み込めませんでした："+String((e&&e.message)||e).slice(0,80)}
 }
+$("saveBtn").onclick=function(){if(!S.log.length){toast("記録がありません");return}$("vmask").classList.add("on")};
+$("vLocal").onclick=function(){$("vmask").classList.remove("on");saveTrip("local")};
+$("vServer").onclick=function(){$("vmask").classList.remove("on");saveTrip("server")};
+$("vX").onclick=function(){$("vmask").classList.remove("on")};
 $("histBtn").onclick=showHist;$("hX").onclick=function(){$("hmask").classList.remove("on")};
 /*SYNC-END*/
 var FONT='"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif',shareBlob=null;
