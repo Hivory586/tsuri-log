@@ -148,7 +148,7 @@ textarea.out{width:100%;height:150px;margin-top:8px;border:2px solid var(--line)
   <div class="hint">保存すると、端末の共有メニューからSNSなどに送れます</div>
   <div class="row2"><button class="b-x" id="sX">閉じる</button><button class="b-save" id="sGo">保存・共有する</button></div>
 </div></div>
-<div class="mask" id="cmask"><div class="sheet" style="max-height:94vh;overflow:auto">
+<div class="mask" id="ymask"><div class="sheet" style="max-height:94vh;overflow:auto">
   <h2>記録の送信について</h2>
   <div class="hint" style="text-align:left;line-height:1.7;font-size:14px">釣行を終えるとき、釣行日・港・船宿・舷と釣座番号・潮回り・釣果（魚種、サイズ、時刻）を、氏名などを含まない匿名の記録としてサーバーに送ります。<br>他の人の記録は、直接は見えません。件数がそろった集計としてだけ表示する予定です。<br>タイトルとメモは送りません。<br>この設定は、あとから画面下の「サーバー送信」でいつでも変えられます。記録の削除機能は、今後追加する予定です。</div>
   <div class="row2"><button class="b-x" id="cNo">端末だけで使う</button><button class="b-save" id="cYes">同意して送る</button></div>
@@ -368,7 +368,7 @@ async function flush(){
  }catch(e){lastErr=String((e&&e.message)||e).slice(0,60)}
  flushing=false;paintSync();
 }
-function askConsent(cb){pendingCb=cb;$("cmask").classList.add("on")}
+function askConsent(cb){pendingCb=cb;$("ymask").classList.add("on")}
 function endTrip(done){
  if(!S.log.length){done();return}
  if(S.consent===""){askConsent(function(){endTrip(done)});return}
@@ -376,8 +376,8 @@ function endTrip(done){
  done();paintSync();
 }
 $("syncBtn").onclick=function(){askConsent(null)};
-$("cYes").onclick=function(){S.consent="yes";save();$("cmask").classList.remove("on");var f=pendingCb;pendingCb=null;paintSync();if(f)f();flush()};
-$("cNo").onclick=function(){S.consent="no";setOB([]);save();$("cmask").classList.remove("on");var f=pendingCb;pendingCb=null;paintSync();if(f)f()};
+$("cYes").onclick=function(){S.consent="yes";save();$("ymask").classList.remove("on");var f=pendingCb;pendingCb=null;paintSync();if(f)f();flush()};
+$("cNo").onclick=function(){S.consent="no";setOB([]);save();$("ymask").classList.remove("on");var f=pendingCb;pendingCb=null;paintSync();if(f)f()};
 window.addEventListener("online",flush);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)flush()});
 setInterval(flush,60000);setTimeout(flush,1500);paintSync();
