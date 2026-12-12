@@ -14,21 +14,22 @@ jobs:
           SB2: https://irwwjbqiozwzscdawrda.supabase.co
           KEY2: sb_publishable_hXMzkuinjvkhlK1cgQFP1g_3_cEWZtu
         run: |
-          # 公開されているテーブルの名前を自動で探す(名前はログに出さない)
-          SPEC=$(curl -sS --max-time 30 "$SB2/rest/v1/" -H "apikey: $KEY2" || true)
-          TABLE=$(echo "$SPEC" | jq -r '.paths // {} | keys[] | select(. != "/" and (startswith("/rpc/") | not))' 2>/dev/null | head -1 | sed 's#^/##')
+          FAIL=0
+          for TABLE in trips catches; do
+            CODE=$(curl -s -o /tmp/body.txt -w "%{http_code}" --max-time 30 \
+              "$SB2/rest/v1/$TABLE?select=*&limit=1" -H "apikey: $KEY2")
+            echo "$TABLE のアクセス結果(HTTPステータス): $CODE"
 
-          if [ -n "$TABLE" ]; then
-            CODE=$(curl -s -o /tmp/body.txt -w "%{http_code}" --max-time 30 "$SB2/rest/v1/$TABLE?select=*&limit=1" -H "apikey: $KEY2")
-          else
-            CODE=$(curl -s -o /tmp/body.txt -w "%{http_code}" --max-time 30 "$SB2/rest/v1/" -H "apikey: $KEY2")
+            # エラーのときだけ、返ってきたエラーの文章を表示する(記録の中身は表示しない)
+            if [ "$CODE" -ge 400 ] 2>/dev/null; then head -c 300 /tmp/body.txt; echo; fi
+
+            # 200番台、または読み取りが許可されていない(401・403)場合は正常とみなす
+            # 接続できない(000)・見つからない(404)・サーバーエラー(500番台)は失敗にする
+            case "$CODE" in
+              000|404|5*) FAIL=1;;
+            esac
+          done
+          if [ "$FAIL" -eq 1 ]; then
+            echo "接続できない、またはテーブルが見つかりません。プロジェクトが停止している可能性があります。"
+            exit 1
           fi
-          echo "アクセス結果(HTTPステータス): $CODE"
-          # エラーのときだけ、返ってきたエラーの文章を表示する(記録の中身は表示しない)
-          if [ "$CODE" -ge 400 ] 2>/dev/null; then head -c 300 /tmp/body.txt; echo; fi
-
-          # 200番台・400番台(読み取りが許可されていない場合)は正常とみなす
-          # 接続できない(000)・サーバーエラー(500番台)のときだけ失敗にする
-          case "$CODE" in
-            000|5*) echo "接続できません。プロジェクトが停止している可能性があります。"; exit 1;;
-          esac
