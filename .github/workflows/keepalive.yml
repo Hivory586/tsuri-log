@@ -1,0 +1,32 @@
+name: keepalive
+
+on:
+  schedule:
+    - cron: "37 21 * * *"   # 毎日 日本時間 6:37 に実行
+  workflow_dispatch:         # 手動でも実行できる
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Supabaseにアクセスする(停止の防止)
+        env:
+          SB2: https://irwwjbqiozwzscdawrda.supabase.co
+          KEY2: sb_publishable_hXMzkuinjvkhlK1cgQFP1g_3_cEWZtu
+        run: |
+          # 公開されているテーブルの名前を自動で探す(名前はログに出さない)
+          SPEC=$(curl -sS --max-time 30 "$SB2/rest/v1/" -H "apikey: $KEY2" || true)
+          TABLE=$(echo "$SPEC" | jq -r '.paths // {} | keys[] | select(. != "/" and (startswith("/rpc/") | not))' 2>/dev/null | head -1 | sed 's#^/##')
+
+          if [ -n "$TABLE" ]; then
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$SB2/rest/v1/$TABLE?select=*&limit=1" -H "apikey: $KEY2")
+          else
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$SB2/rest/v1/" -H "apikey: $KEY2")
+          fi
+          echo "アクセス結果(HTTPステータス): $CODE"
+
+          # 200番台・400番台(読み取りが許可されていない場合)は正常とみなす
+          # 接続できない(000)・サーバーエラー(500番台)のときだけ失敗にする
+          case "$CODE" in
+            000|5*) echo "接続できません。プロジェクトが停止している可能性があります。"; exit 1;;
+          esac
