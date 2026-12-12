@@ -19,11 +19,13 @@ jobs:
           TABLE=$(echo "$SPEC" | jq -r '.paths // {} | keys[] | select(. != "/" and (startswith("/rpc/") | not))' 2>/dev/null | head -1 | sed 's#^/##')
 
           if [ -n "$TABLE" ]; then
-            CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$SB2/rest/v1/$TABLE?select=*&limit=1" -H "apikey: $KEY2")
+            CODE=$(curl -s -o /tmp/body.txt -w "%{http_code}" --max-time 30 "$SB2/rest/v1/$TABLE?select=*&limit=1" -H "apikey: $KEY2")
           else
-            CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$SB2/rest/v1/" -H "apikey: $KEY2")
+            CODE=$(curl -s -o /tmp/body.txt -w "%{http_code}" --max-time 30 "$SB2/rest/v1/" -H "apikey: $KEY2")
           fi
           echo "アクセス結果(HTTPステータス): $CODE"
+          # エラーのときだけ、返ってきたエラーの文章を表示する(記録の中身は表示しない)
+          if [ "$CODE" -ge 400 ] 2>/dev/null; then head -c 300 /tmp/body.txt; echo; fi
 
           # 200番台・400番台(読み取りが許可されていない場合)は正常とみなす
           # 接続できない(000)・サーバーエラー(500番台)のときだけ失敗にする
